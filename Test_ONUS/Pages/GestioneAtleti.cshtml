@@ -182,7 +182,21 @@
                                         onclick="apriModaleAtleta(@atleta.Id, '@atleta.Nome', '@atleta.Cognome', '', '@atleta.FotoUrl', @atleta.IsAttivo.ToString().ToLower(), @atleta.IsInfortunato.ToString().ToLower(), @atleta.IsInRiabilitazione.ToString().ToLower(), '@(atleta.DescrizioneInfortunio?.Replace("'", "\\'") ?? "")', @atleta.Altezza, @atleta.Peso)">
                                     <i class="bi bi-pencil-square me-1"></i> Edit
                                 </button>
-
+                                @if (Model.MagicLinks.TryGetValue(atleta.Id, out var magicLink))
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-success rounded-pill px-3"
+                                            title="Invia Magic Link su WhatsApp"
+                                            onclick="inviaWhatsApp('@Html.Raw(atleta.Nome.Replace("'", "\\'"))', '@magicLink')">
+                                        <i class="bi bi-whatsapp me-1"></i> Link
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-info rounded-pill px-2"
+                                            title="Copia Link Rapido"
+                                            onclick="copiaLink('@magicLink', this)">
+                                        <i class="bi bi-link-45deg"></i>
+                                    </button>
+                                }
                                 <form method="post" asp-page-handler="Delete" asp-route-id="@atleta.Id" class="d-inline" onsubmit="return confirm('Are you sure you want to permanently delete this player? This action is irreversible.');">
                                     <button class="btn btn-sm btn-outline-danger rounded-circle p-2 lh-1"><i class="bi bi-trash"></i></button>
                                 </form>
@@ -373,5 +387,19 @@
 
         var myModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('atletaModal'));
         myModal.show();
+    }
+
+    function inviaWhatsApp(nome, link) {
+        const testo = encodeURIComponent(
+            `Ciao ${nome}, tocca questo link per entrare subito su ONUS (poi salvalo sulla schermata Home del telefono per accedere in 1 tap): ${link}`
+        );
+        window.open(`https://wa.me/?text=${testo}`, '_blank');
+    }
+
+    async function copiaLink(link, btn) {
+        await navigator.clipboard.writeText(link);
+        const originale = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2 text-success"></i>';
+        setTimeout(() => btn.innerHTML = originale, 1500);
     }
 </script>

@@ -89,6 +89,8 @@ var authBuilder = builder.Services.AddAuthentication(options =>
 .AddCookie(options =>
 {
     options.LoginPath = "/Login";
+    options.ExpireTimeSpan = TimeSpan.FromDays(180);
+    options.SlidingExpiration = true;
 });
 
 var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
@@ -169,6 +171,7 @@ app.UseAuthorization();
 app.UseSession();
 
 // Ripristino sicuro della sessione tramite cookie crittografato "Ruolo:Id"
+// Ripristino sicuro della sessione tramite cookie crittografato "Ruolo:Id"
 app.Use(async (context, next) =>
 {
     if (context.Session.GetInt32("UserId") == null && context.Request.Cookies.TryGetValue("OnusAuth", out var authCookie))
@@ -184,11 +187,12 @@ app.Use(async (context, next) =>
             {
                 var ruolo = parts[0];
                 var db = context.RequestServices.GetRequiredService<ApplicationDbContext>();
+                bool ripristinato = false;
 
                 if (ruolo == "Atleta")
                 {
                     var atleta = db.Atleti.Find(userId);
-                    if (atleta != null)
+                    if (atleta != null && atleta.IsAttivo)
                     {
                         context.Session.SetInt32("UserId", atleta.Id);
                         context.Session.SetString("Ruolo", "Atleta");
@@ -198,6 +202,7 @@ app.Use(async (context, next) =>
                         context.Session.SetInt32("SquadraId", atleta.SquadraId);
                         context.Session.SetInt32("Altezza", atleta.Altezza);
                         context.Session.SetString("Peso", atleta.Peso.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        ripristinato = true;
                     }
                 }
                 else if (ruolo == "Staff")
@@ -211,7 +216,25 @@ app.Use(async (context, next) =>
                         context.Session.SetString("Cognome", staff.Cognome);
                         context.Session.SetString("NomeCompleto", $"{staff.Nome} {staff.Cognome}");
                         context.Session.SetInt32("SquadraId", staff.SquadraId);
+                        ripristinato = true;
                     }
+                }
+
+                if (ripristinato)
+                {
+                    // Rinnova il cookie per altri 180 giorni dall'ultimo accesso
+                    context.Response.Cookies.Append("OnusAuth", authCookie, new CookieOptions
+                    {
+                        HttpOnly = true,
+                        Secure = true,
+                        SameSite = SameSiteMode.Lax,
+                        IsEssential = true,
+                        Expires = DateTimeOffset.UtcNow.AddDays(180)
+                    });
+                }
+                else
+                {
+                    context.Response.Cookies.Delete("OnusAuth");
                 }
             }
         }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -11,11 +12,15 @@ namespace Test_ONUS.Pages
     {
         private readonly ApplicationDbContext _context;
         private readonly IConfiguration _configuration;
+        // Aggiungi tra i campi della classe GestioneAtletiModel:
+        private readonly IDataProtectionProvider _dataProtectionProvider;
+        public Dictionary<int, string> MagicLinks { get; set; } = new();
 
-        public GestioneAtletiModel(ApplicationDbContext context, IConfiguration configuration)
+        public GestioneAtletiModel(ApplicationDbContext context, IConfiguration configuration, IDataProtectionProvider dataProtectionProvider)
         {
             _context = context;
             _configuration = configuration;
+            _dataProtectionProvider = dataProtectionProvider;
         }
 
         public IList<Atleta> Atleti { get; set; } = new List<Atleta>();
@@ -35,6 +40,20 @@ namespace Test_ONUS.Pages
                 .OrderBy(a => a.Cognome)
                 .ThenBy(a => a.Nome)
                 .ToListAsync();
+
+            var linkProtector = _dataProtectionProvider
+            .CreateProtector("Onus.MagicLink.v1")
+            .ToTimeLimitedDataProtector();
+
+            foreach (var atleta in Atleti)
+            {
+                var token = linkProtector.Protect($"Atleta:{atleta.Id}:{atleta.SquadraId}", TimeSpan.FromDays(30));
+                var url = Url.Page("/AccessoRapido", pageHandler: null, values: new { t = token }, protocol: Request.Scheme);
+                if (!string.IsNullOrEmpty(url))
+                {
+                    MagicLinks[atleta.Id] = url;
+                }
+            }
 
             var squadra = await _context.Squadre.FindAsync(squadraId.Value);
             NomeSquadra = squadra?.Nome ?? "N/A";

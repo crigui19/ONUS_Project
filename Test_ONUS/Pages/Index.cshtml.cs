@@ -5,8 +5,14 @@ namespace Test_ONUS.Pages
 {
     public class IndexModel : PageModel
     {
-        public void OnGet()
+        public IActionResult OnGet()
         {
+            if (HttpContext.Session.GetInt32("UserId") != null)
+            {
+                return RedirectToPage("/Dashboard");
+            }
+
+            return Page();
         }
     }
 }

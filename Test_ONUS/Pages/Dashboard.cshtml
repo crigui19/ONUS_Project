@@ -339,16 +339,26 @@
 @section Scripts {
     <script>
         const applicationServerPublicKey = 'INCOLLA_QUI_LA_TUA_PUBLIC_KEY';
+        const isAtleta = '@HttpContext.Session.GetString("Ruolo")' === 'Atleta';
+        const loggedUserId = @(HttpContext.Session.GetInt32("UserId") ?? 0);
+        const loggedUserName = '@Html.Raw((HttpContext.Session.GetString("NomeCompleto") ?? "").Replace("\\", "\\\\").Replace("'", "\\'"))';
 
         document.addEventListener("DOMContentLoaded", function() {
-            if ('Notification' in window && Notification.permission === 'default') {
-                var modaleHtml = document.getElementById('modalNotificheAutomatico');
-                if (modaleHtml) {
-                    setTimeout(() => {
-                        var myModal = new bootstrap.Modal(modaleHtml);
-                        myModal.show();
-                    }, 500);
+            const inputModalEl = document.getElementById('inputModal');
+            const modaleNotificheEl = document.getElementById('modalNotificheAutomatico');
+
+            if (isAtleta && loggedUserId > 0) {
+                apriModale(loggedUserId, loggedUserName);
+
+                if (inputModalEl && modaleNotificheEl && 'Notification' in window && Notification.permission === 'default') {
+                    inputModalEl.addEventListener('hidden.bs.modal', function() {
+                        new bootstrap.Modal(modaleNotificheEl).show();
+                    }, { once: true });
                 }
+            } else if (modaleNotificheEl && 'Notification' in window && Notification.permission === 'default') {
+                setTimeout(() => {
+                    new bootstrap.Modal(modaleNotificheEl).show();
+                }, 500);
             }
         });
 
@@ -371,11 +381,7 @@
 
             try {
                 const permission = await Notification.requestPermission();
-
-                if (permission !== 'granted') {
-                    console.log('Notifications blocked by user.');
-                    return;
-                }
+                if (permission !== 'granted') return;
 
                 const registration = await navigator.serviceWorker.register('/service-worker.js');
                 const applicationServerKey = urlB64ToUint8Array(applicationServerPublicKey);
@@ -393,10 +399,8 @@
                 if (response.ok) {
                     alert('Notifications activated successfully! 🎉');
                 } else {
-                    console.error('Server error:', response);
                     alert('Error saving to the database.');
                 }
-
             } catch (error) {
                 console.error('Subscription error:', error);
                 alert('An error occurred.');

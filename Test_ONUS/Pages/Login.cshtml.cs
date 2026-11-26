@@ -107,7 +107,7 @@ namespace Test_ONUS.Pages
 
             var cookieOptions = new CookieOptions
             {
-                Expires = DateTime.UtcNow.AddDays(60),
+                Expires = DateTime.UtcNow.AddDays(180),
                 HttpOnly = true,
                 IsEssential = true,
                 Secure = Request.IsHttps,

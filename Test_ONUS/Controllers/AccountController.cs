@@ -96,7 +96,7 @@ namespace Test_ONUS.Controllers
             var encryptedId = _protector.Protect(id.ToString());
             var cookieOptions = new CookieOptions
             {
-                Expires = DateTime.UtcNow.AddDays(60),
+                Expires = DateTime.UtcNow.AddDays(180),
                 HttpOnly = true,
                 IsEssential = true,
                 Secure = true
