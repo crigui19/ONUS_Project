@@ -91,6 +91,7 @@ var authBuilder = builder.Services.AddAuthentication(options =>
     options.LoginPath = "/Login";
     options.ExpireTimeSpan = TimeSpan.FromDays(180);
     options.SlidingExpiration = true;
+    options.AccessDeniedPath = "/Index";
 });
 
 var googleClientId = builder.Configuration["Authentication:Google:ClientId"];

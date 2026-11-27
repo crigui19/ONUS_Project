@@ -15,6 +15,7 @@ namespace Test_ONUS.Pages
             _context = context;
         }
 
+        public int AtletaId { get; set; }
         public string NomeAtletaSelezionato { get; set; } = string.Empty;
         public int AltezzaAtleta { get; set; }
         public double PesoAtleta { get; set; }
@@ -31,22 +32,28 @@ namespace Test_ONUS.Pages
             if (userId == null)
                 return RedirectToPage("/Login");
 
-            // Un atleta può vedere solo il proprio report; lo Staff può scegliere un atleta della propria squadra
-            int idDaCercare = (ruolo == "Staff" && atletaId.HasValue) ? atletaId.Value : userId.Value;
+            Atleta? atleta = null;
 
-            var atleta = await _context.Atleti
-                .AsNoTracking()
-                .FirstOrDefaultAsync(a => a.Id == idDaCercare);
+            if (ruolo == "Staff")
+            {
+                if (squadraId == null)
+                    return RedirectToPage("/Login");
 
-            if (atleta == null)
-                return NotFound();
+                atleta = atletaId.HasValue
+                    ? await _context.Atleti.AsNoTracking().FirstOrDefaultAsync(a => a.Id == atletaId.Value && a.SquadraId == squadraId.Value)
+                    : await _context.Atleti.AsNoTracking().Where(a => a.SquadraId == squadraId.Value && a.IsAttivo).OrderBy(a => a.Cognome).FirstOrDefaultAsync();
 
-            bool autorizzato = (ruolo == "Atleta" && atleta.Id == userId.Value)
-                            || (ruolo == "Staff" && squadraId.HasValue && atleta.SquadraId == squadraId.Value);
+                if (atleta == null)
+                    return RedirectToPage("/Analisi");
+            }
+            else
+            {
+                atleta = await _context.Atleti.AsNoTracking().FirstOrDefaultAsync(a => a.Id == userId.Value);
+                if (atleta == null)
+                    return RedirectToPage("/Login");
+            }
 
-            if (!autorizzato)
-                return Forbid();
-
+            AtletaId = atleta.Id;
             NomeAtletaSelezionato = $"{atleta.Nome} {atleta.Cognome}";
             AltezzaAtleta = atleta.Altezza;
             PesoAtleta = atleta.Peso;

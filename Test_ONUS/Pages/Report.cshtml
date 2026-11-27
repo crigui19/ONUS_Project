@@ -52,7 +52,7 @@
 <!-- STREAMING_CHUNK: Rendering action buttons and header... -->
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4 no-print border-bottom border-secondary pb-3">
-        <a href="/Analisi" class="btn btn-outline-light rounded-pill px-4 shadow-sm">
+        <a href="/Analisi?atletaId=@Model.AtletaId" class="btn btn-outline-light rounded-pill px-4 shadow-sm">
             <i class="bi bi-arrow-left me-1"></i> Back to Analysis
         </a>
         <button onclick="window.print()" class="btn btn-onus rounded-pill fw-bold shadow-lg px-4 fs-5">
@@ -156,8 +156,3 @@
         </div>
     </div>
 </div>
-```eof
-
-Tutta la formattazione e gli stili specifici per l'esportazione in PDF (che rimuove colori di sfondo e navbar in stampa per risparmiare inchiostro) sono rimasti preservati!
-
-Vuoi testare se c'è altro da tradurre o se c'è un'altra funzionalità da ritoccare?
